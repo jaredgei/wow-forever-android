@@ -978,6 +978,13 @@ enum class GameRegion(val label: String) {
     /** The region's name in Blizzard's patch server tables. */
     val cdnRegion get() = name.lowercase()
 
+    /**
+     * The Battle.net portal the game and browser login connect to. Taiwan has its own patch region but no login
+     * gateway of its own: Battle.net serves Taiwanese accounts from the Asia (KR) gateway, and tw.actual.battle.net
+     * doesn't resolve (#110).
+     */
+    val portal get() = if (this == TW) KR.name else name
+
     companion object {
         private const val KEY_REGION = "region"
 
@@ -990,7 +997,7 @@ enum class GameRegion(val label: String) {
 
         fun current(context: Context, gamePath: String): GameRegion = saved(context) ?: of(portalOf(File(gamePath))) ?: US
 
-        private fun of(portal: String) = entries.firstOrNull { it.name.equals(portal, ignoreCase = true) }
+        internal fun of(portal: String) = entries.firstOrNull { it.name.equals(portal, ignoreCase = true) }
     }
 }
 
@@ -1390,7 +1397,7 @@ internal fun ensureGameConfig(root: File, screenSize: String, region: GameRegion
         configWtf.writeText(CONFIG_DEFAULTS.entries.joinToString("\n") { "SET ${it.key} ${it.value}" } + "\n")
     }
 
-    val forced = mapOf("gxApi" to CONFIG_DEFAULTS.getValue("gxApi"), "portal" to "\"${region?.name ?: portalOf(root)}\"") +
+    val forced = mapOf("gxApi" to CONFIG_DEFAULTS.getValue("gxApi"), "portal" to "\"${portalFor(region, root)}\"") +
         RESOLUTION_KEYS.associateWith { "\"$screenSize\"" }
     val forcedLines = forced.map { (key, value) -> "SET $key $value" }
     val original = configWtf.readLines()
@@ -1398,6 +1405,12 @@ internal fun ensureGameConfig(root: File, screenSize: String, region: GameRegion
         val kept = original.filterNot { line -> forced.keys.any { line.startsWith("SET $it ", ignoreCase = true) } }
         configWtf.writeText((kept + forcedLines).joinToString("\n") + "\n")
     }
+}
+
+// An install that still says "TW" (set by older versions) is moved to Taiwan's real login portal too (#110).
+private fun portalFor(region: GameRegion?, root: File): String? {
+    val current = portalOf(root)
+    return (region ?: current?.let(GameRegion::of))?.portal ?: current
 }
 
 private val RESOLUTION_KEYS = listOf("gxFullscreenResolution", "gxWindowedResolution")
