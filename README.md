@@ -128,6 +128,7 @@ Whenever Blizzard patches the game:
 | *CAS system was unable to initialize: no active install info entries* | `.build.info` or `_forever_/.flavor.info` is missing on the device. |
 | *No realms available* / no servers listed | The device client is out of date. Tap **Update** on the launcher setup screen, or restart the app with Wi-Fi enabled. |
 | Keyboard doesn't appear | Force-stop Gboard (Settings → Apps → Gboard → Force stop) and open **Keyboard** again. It can get stuck on the second screen. |
+| On-screen keyboard opens as a half-screen "secure" or password keyboard (OnePlus, OPPO, realme) | Turn off the phone's secure keyboard for passwords (OnePlus: **Settings → Additional settings → Keyboard & input method → Secure keyboard for passwords**; the name varies by version). The game's text field is a password-type field so every key reaches the game instantly, and these phones swap in their own keyboard for those. |
 | Returns to the launcher after "Launching Game…" | Check the files under `_forever_/Errors/` on the device. |
 | Handheld frontend (e.g. Cocoon) shows the wrong icon | The frontend cached an old icon. Set it with the frontend's "Edit App Artwork", or reinstall the app. |
 
