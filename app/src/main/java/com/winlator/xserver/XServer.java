@@ -1,6 +1,7 @@
 package com.winlator.xserver;
 
 import android.graphics.Rect;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.SparseArray;
 
@@ -19,6 +20,7 @@ import com.winlator.xserver.extensions.XInput2Extension;
 
 import java.nio.charset.Charset;
 import java.util.EnumMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class XServer {
@@ -50,6 +52,22 @@ public class XServer {
     private boolean simulateTouchScreen = false;
     private final boolean runningFromGlibc;
     private volatile boolean flatPresentationEnabled = true;
+
+    /**
+     * Hides the cursor while the player uses a gamepad (#107). WoW's gamepad mode keeps its system cursor visible and
+     * warps it to the screen centre, so the app would otherwise draw it there all the time. Gamepad input hides the
+     * cursor, real pointer input (touch, touchpad, mouse, a stick mapped to the mouse) shows it again. XWarpPointer
+     * from the game doesn't count as pointer input.
+     */
+    public interface CursorAutoHideListener {
+        void onCursorAutoHideChanged(boolean hidden);
+    }
+
+    /** Pointer input this recent keeps the cursor shown, so a stick mapped to the mouse doesn't make it flicker. */
+    private static final long CURSOR_AUTO_HIDE_POINTER_GRACE_MS = 500;
+    private final AtomicBoolean cursorAutoHidden = new AtomicBoolean(false);
+    private volatile long lastPointerInputTime = 0;
+    private volatile CursorAutoHideListener cursorAutoHideListener;
 
     public XServer(ScreenInfo screenInfo, boolean useGlibcContainer) {
         this(screenInfo, useGlibcContainer, false);
@@ -181,7 +199,32 @@ public class XServer {
         return null;
     }
 
+    public void setCursorAutoHideListener(CursorAutoHideListener listener) {
+        cursorAutoHideListener = listener;
+        if (listener == null) cursorAutoHidden.set(false);
+    }
+
+    public boolean isCursorAutoHidden() {
+        return cursorAutoHidden.get();
+    }
+
+    /** Called for every gamepad button or axis event that goes to the game. */
+    public void noteGamepadInput() {
+        CursorAutoHideListener listener = cursorAutoHideListener;
+        if (listener == null || cursorAutoHidden.get()) return;
+        if (SystemClock.uptimeMillis() - lastPointerInputTime < CURSOR_AUTO_HIDE_POINTER_GRACE_MS) return;
+        if (cursorAutoHidden.compareAndSet(false, true)) listener.onCursorAutoHideChanged(true);
+    }
+
+    private void notePointerInput() {
+        lastPointerInputTime = SystemClock.uptimeMillis();
+        if (!cursorAutoHidden.get()) return;
+        CursorAutoHideListener listener = cursorAutoHideListener;
+        if (cursorAutoHidden.compareAndSet(true, false) && listener != null) listener.onCursorAutoHideChanged(false);
+    }
+
     public void injectPointerMove(int x, int y) {
+        notePointerInput();
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
             pointer.setPosition(x, y);
         }
@@ -189,6 +232,7 @@ public class XServer {
 
     public void injectPointerMoveDelta(int dx, int dy) {
         if (dx == 0 && dy == 0) return;
+        notePointerInput();
 
         WinHandler handler = winHandler;
         if (relativeMouseMovement && handler != null) {
@@ -252,6 +296,7 @@ public class XServer {
     }
 
     public void injectPointerButtonPress(Pointer.Button buttonCode) {
+        notePointerInput();
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
             pointer.setButton(buttonCode, true);
 
