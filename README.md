@@ -130,6 +130,7 @@ Whenever Blizzard patches the game:
 | Keyboard doesn't appear | Force-stop Gboard (Settings → Apps → Gboard → Force stop) and open **Keyboard** again. It can get stuck on the second screen. |
 | On-screen keyboard opens as a half-screen "secure" or password keyboard (OnePlus, OPPO, realme) | Turn off the phone's secure keyboard for passwords (OnePlus: **Settings → Additional settings → Keyboard & input method → Secure keyboard for passwords**; the name varies by version). The game's text field is a password-type field so every key reaches the game instantly, and these phones swap in their own keyboard for those. |
 | Returns to the launcher after "Launching Game…" | Check the files under `_forever_/Errors/` on the device. |
+| Samsung's Game Booster panel doesn't appear in-game | Tap **Enable Game Booster** on the setup screen and confirm the reinstall; the app closes, then open it again. Samsung ignores the app's own "game" declaration and adding it in Gaming Hub isn't enough: only the app's installer can mark it a game, so the app reinstalls itself once. Updates from the app's own updater keep it marked. |
 | Handheld frontend (e.g. Cocoon) shows the wrong icon | The frontend cached an old icon. Set it with the frontend's "Edit App Artwork", or reinstall the app. |
 
 ---
