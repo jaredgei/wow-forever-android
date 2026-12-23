@@ -9,12 +9,16 @@ FILES=(
     dxvk-2.4.1-wow-aarch64-test.wcp
     turnip-wow-scheduler-test.zip
     turnip-V32-RP6sched.zip
+    turnip-ak-1.20-gs-rutabaga.zip
 )
 
 mkdir -p "$DEST"
 for f in "${FILES[@]}"; do
     if [ -s "$DEST/$f" ]; then
         echo "have $f"
+    elif [ -s "$REPO_DIR/tools/drivers/$f" ]; then
+        cp "$REPO_DIR/tools/drivers/$f" "$DEST/$f"
+        echo "copied $f"
     elif [ -n "${1:-}" ] && [ -s "$1/$f" ]; then
         cp "$1/$f" "$DEST/$f"
         echo "copied $f"
