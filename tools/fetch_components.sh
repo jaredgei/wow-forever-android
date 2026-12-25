@@ -10,6 +10,7 @@ FILES=(
     turnip-wow-scheduler-test.zip
     turnip-V32-RP6sched.zip
     turnip-ak-1.20-gs-rutabaga.zip
+    turnip-banners-a8xx-20261223-r3.zip
 )
 
 mkdir -p "$DEST"

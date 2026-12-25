@@ -1208,15 +1208,16 @@ private fun Throwable.isPermissionDenied() =
 private const val DEFAULT_DRIVER = "Turnip-WoW-scheduler-test"
 private const val ADRENO_8XX_DRIVER = "Turnip-V32-RP6sched"
 private const val RUTABAGA_DRIVER = "Turnip-AK-1.20-GS-Rutabaga"
+private const val ADRENO_850_DRIVER = "Turnip-Banners-A8xx-20261223-r3"
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 private const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
 
 private data class GpuProfile(val driver: String, val tuDebug: String, val screenSize: String, val label: String, val edition: String) {
     companion object {
         fun detect(context: Context) = when {
-            // Test build for #103: this driver has an Adreno 850 entry, which ADRENO_8XX_DRIVER lacks.
+            // Test build for #103: ADRENO_8XX_DRIVER has no Adreno 850 entry, and RUTABAGA_DRIVER draws WoW with glitches.
             GPUInformation.isAdreno850(context) ->
-                GpuProfile(RUTABAGA_DRIVER, "noconform,sysmem", "1280x720", "Adreno 850", "Adreno 850 test")
+                GpuProfile(ADRENO_850_DRIVER, "noconform,sysmem", "1280x720", "Adreno 850", "Adreno 850 test 2")
             isAdreno8xxDevice(context) ->
                 GpuProfile(ADRENO_8XX_DRIVER, "noconform,sysmem", "1280x720", "Adreno 8xx", "Snapdragon 8 Elite / Adreno 8xx")
             // Test build for #128: Turnip with the re-implemented Rutabaga changes, to benchmark against DEFAULT_DRIVER.
@@ -1434,6 +1435,7 @@ private fun installBundledComponents(context: Context, onStatus: (String) -> Uni
     installDriver(context, DEFAULT_DRIVER, "turnip-wow-scheduler-test.zip", onStatus)
     installDriver(context, ADRENO_8XX_DRIVER, "turnip-V32-RP6sched.zip", onStatus)
     installDriver(context, RUTABAGA_DRIVER, "turnip-ak-1.20-gs-rutabaga.zip", onStatus)
+    installDriver(context, ADRENO_850_DRIVER, "turnip-banners-a8xx-20261223-r3.zip", onStatus)
 
     val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)
     if (!File(protonDir, "profile.json").exists() || !File(protonDir, "bin/wine").exists()) {
