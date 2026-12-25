@@ -201,6 +201,12 @@ public abstract class GPUInformation {
         return r.contains("adreno") && r.matches(".*\\b740\\b.*");
     }
 
+    /** E.g. in the RedMagic 12 Pro (#103). */
+    public static boolean isAdreno850(Context context) {
+        String r = getRenderer(context).toLowerCase(Locale.ENGLISH);
+        return r.contains("adreno") && r.matches(".*\\b850\\b.*");
+    }
+
     /** Snapdragon 8 Gen 3's GPU, e.g. in the Galaxy S24 Ultra. */
     public static boolean isAdreno750(Context context) {
         String r = getRenderer(context).toLowerCase(Locale.ENGLISH);

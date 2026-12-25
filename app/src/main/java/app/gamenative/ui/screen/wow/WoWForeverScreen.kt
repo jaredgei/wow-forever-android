@@ -1214,6 +1214,9 @@ private const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
 private data class GpuProfile(val driver: String, val tuDebug: String, val screenSize: String, val label: String, val edition: String) {
     companion object {
         fun detect(context: Context) = when {
+            // Test build for #103: this driver has an Adreno 850 entry, which ADRENO_8XX_DRIVER lacks.
+            GPUInformation.isAdreno850(context) ->
+                GpuProfile(RUTABAGA_DRIVER, "noconform,sysmem", "1280x720", "Adreno 850", "Adreno 850 test")
             isAdreno8xxDevice(context) ->
                 GpuProfile(ADRENO_8XX_DRIVER, "noconform,sysmem", "1280x720", "Adreno 8xx", "Snapdragon 8 Elite / Adreno 8xx")
             // Test build for #128: Turnip with the re-implemented Rutabaga changes, to benchmark against DEFAULT_DRIVER.
