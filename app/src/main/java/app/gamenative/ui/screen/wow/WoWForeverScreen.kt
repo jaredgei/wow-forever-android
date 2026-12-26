@@ -108,6 +108,7 @@ fun WoWForeverScreen(
     var browserLogin by remember { mutableStateOf(BattleNetBrowserLogin.enabled(context)) }
     var region by remember(gamePath, files) { mutableStateOf(GameRegion.current(context, gamePath)) }
     var resolution by remember { mutableStateOf(RenderResolution.current(context, gpu.screenSize)) }
+    var gpuMode by remember { mutableStateOf(GpuTestMode.current(context)) }
     var showLoginDialog by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf(READY_STATUS) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -221,7 +222,8 @@ fun WoWForeverScreen(
             try {
                 val screenSize = fitScreenSizeToWindow(context, resolution.size)
                 val containerId = withContext(Dispatchers.IO) {
-                    prepareLaunch(context, File(gamePath), gpu, screenSize) { msg ->
+                    val launchGpu = if (gpu.driver == ADRENO_850_DRIVER) gpu.copy(tuDebug = gpuMode.tuDebug) else gpu
+                    prepareLaunch(context, File(gamePath), launchGpu, screenSize) { msg ->
                         scope.launch(Dispatchers.Main) { statusText = msg }
                     }
                 }
@@ -513,6 +515,12 @@ fun WoWForeverScreen(
                         OptionMenu("Resolution: ${resolution.label}", Icons.Default.AspectRatio, RenderResolution.entries, resolution, { it.label }, !isLaunching) {
                             RenderResolution.save(context, it)
                             resolution = it
+                        }
+                    }
+                    if (gpu.driver == ADRENO_850_DRIVER) {
+                        OptionMenu("GPU mode: ${gpuMode.label}", Icons.Default.AspectRatio, GpuTestMode.entries, gpuMode, { it.label }, !isLaunching) {
+                            GpuTestMode.save(context, it)
+                            gpuMode = it
                         }
                     }
 
@@ -1001,6 +1009,26 @@ enum class GameRegion(val label: String) {
     }
 }
 
+/** Test build for #103: driver flags to find what loses the GPU on the Adreno 850 when entering the world. */
+enum class GpuTestMode(val label: String, val tuDebug: String) {
+    A("A", "noconform"),
+    B("B", "noconform,nolrz,nocb"),
+    C("C", "noconform,sysmem,nolrz,noubwc,nocb"),
+    D("D", "noconform,sysmem,nolrz,noubwc,nocb,flushall,syncdraw"),
+    ;
+
+    companion object {
+        private const val KEY_GPU_TEST_MODE = "gpu_test_mode"
+
+        fun current(context: Context): GpuTestMode =
+            prefs(context).getString(KEY_GPU_TEST_MODE, null)?.let { saved -> entries.firstOrNull { it.name == saved } } ?: A
+
+        fun save(context: Context, mode: GpuTestMode) {
+            prefs(context).edit().putString(KEY_GPU_TEST_MODE, mode.name).apply()
+        }
+    }
+}
+
 /** The 16:9 render budget, before it's reshaped to the window's aspect ratio. Defaults to the GPU profile's size. */
 enum class RenderResolution(val size: String, val label: String) {
     HD("1280x720", "720p"), HD_PLUS("1600x900", "900p"), FULL_HD("1920x1080", "1080p");
@@ -1217,7 +1245,7 @@ private data class GpuProfile(val driver: String, val tuDebug: String, val scree
         fun detect(context: Context) = when {
             // Test build for #103: ADRENO_8XX_DRIVER has no Adreno 850 entry, and RUTABAGA_DRIVER draws WoW with glitches.
             GPUInformation.isAdreno850(context) ->
-                GpuProfile(ADRENO_850_DRIVER, "noconform,sysmem", "1280x720", "Adreno 850", "Adreno 850 test 2")
+                GpuProfile(ADRENO_850_DRIVER, "noconform,sysmem", "1280x720", "Adreno 850", "Adreno 850 test 3")
             isAdreno8xxDevice(context) ->
                 GpuProfile(ADRENO_8XX_DRIVER, "noconform,sysmem", "1280x720", "Adreno 8xx", "Snapdragon 8 Elite / Adreno 8xx")
             // Test build for #128: Turnip with the re-implemented Rutabaga changes, to benchmark against DEFAULT_DRIVER.
