@@ -1011,17 +1011,19 @@ enum class GameRegion(val label: String) {
 
 /** Test build for #103: driver flags to find what loses the GPU on the Adreno 850 when entering the world. */
 enum class GpuTestMode(val label: String, val tuDebug: String) {
-    A("A", "noconform"),
-    B("B", "noconform,nolrz,nocb"),
-    C("C", "noconform,sysmem,nolrz,noubwc,nocb"),
+    // Test 3: A-C (without flushall and syncdraw) lost the device on entering the world, D ran.
+    E("E", "noconform,syncdraw"),
+    F("F", "noconform,flushall"),
+    G("G", "noconform,sysmem,syncdraw"),
+    H("H", "noconform,sysmem,flushall"),
     D("D", "noconform,sysmem,nolrz,noubwc,nocb,flushall,syncdraw"),
     ;
 
     companion object {
-        private const val KEY_GPU_TEST_MODE = "gpu_test_mode"
+        private const val KEY_GPU_TEST_MODE = "gpu_test_mode_4"
 
         fun current(context: Context): GpuTestMode =
-            prefs(context).getString(KEY_GPU_TEST_MODE, null)?.let { saved -> entries.firstOrNull { it.name == saved } } ?: A
+            prefs(context).getString(KEY_GPU_TEST_MODE, null)?.let { saved -> entries.firstOrNull { it.name == saved } } ?: E
 
         fun save(context: Context, mode: GpuTestMode) {
             prefs(context).edit().putString(KEY_GPU_TEST_MODE, mode.name).apply()
@@ -1245,7 +1247,7 @@ private data class GpuProfile(val driver: String, val tuDebug: String, val scree
         fun detect(context: Context) = when {
             // Test build for #103: ADRENO_8XX_DRIVER has no Adreno 850 entry, and RUTABAGA_DRIVER draws WoW with glitches.
             GPUInformation.isAdreno850(context) ->
-                GpuProfile(ADRENO_850_DRIVER, "noconform,sysmem", "1280x720", "Adreno 850", "Adreno 850 test 3")
+                GpuProfile(ADRENO_850_DRIVER, "noconform,sysmem", "1280x720", "Adreno 850", "Adreno 850 test 4")
             isAdreno8xxDevice(context) ->
                 GpuProfile(ADRENO_8XX_DRIVER, "noconform,sysmem", "1280x720", "Adreno 8xx", "Snapdragon 8 Elite / Adreno 8xx")
             // Test build for #128: Turnip with the re-implemented Rutabaga changes, to benchmark against DEFAULT_DRIVER.
