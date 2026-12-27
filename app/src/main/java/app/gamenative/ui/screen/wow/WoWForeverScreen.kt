@@ -108,7 +108,6 @@ fun WoWForeverScreen(
     var browserLogin by remember { mutableStateOf(BattleNetBrowserLogin.enabled(context)) }
     var region by remember(gamePath, files) { mutableStateOf(GameRegion.current(context, gamePath)) }
     var resolution by remember { mutableStateOf(RenderResolution.current(context, gpu.screenSize)) }
-    var gpuMode by remember { mutableStateOf(GpuTestMode.current(context)) }
     var showLoginDialog by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf(READY_STATUS) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -222,8 +221,7 @@ fun WoWForeverScreen(
             try {
                 val screenSize = fitScreenSizeToWindow(context, resolution.size)
                 val containerId = withContext(Dispatchers.IO) {
-                    val launchGpu = if (gpu.driver == ADRENO_850_DRIVER) gpu.copy(tuDebug = gpuMode.tuDebug) else gpu
-                    prepareLaunch(context, File(gamePath), launchGpu, screenSize) { msg ->
+                    prepareLaunch(context, File(gamePath), gpu, screenSize) { msg ->
                         scope.launch(Dispatchers.Main) { statusText = msg }
                     }
                 }
@@ -515,12 +513,6 @@ fun WoWForeverScreen(
                         OptionMenu("Resolution: ${resolution.label}", Icons.Default.AspectRatio, RenderResolution.entries, resolution, { it.label }, !isLaunching) {
                             RenderResolution.save(context, it)
                             resolution = it
-                        }
-                    }
-                    if (gpu.driver == ADRENO_850_DRIVER) {
-                        OptionMenu("GPU mode: ${gpuMode.label}", Icons.Default.AspectRatio, GpuTestMode.entries, gpuMode, { it.label }, !isLaunching) {
-                            GpuTestMode.save(context, it)
-                            gpuMode = it
                         }
                     }
 
@@ -1009,28 +1001,6 @@ enum class GameRegion(val label: String) {
     }
 }
 
-/** Test build for #103: driver flags to find what loses the GPU on the Adreno 850 when entering the world. */
-enum class GpuTestMode(val label: String, val tuDebug: String) {
-    // Test 3: A-C (without flushall and syncdraw) lost the device on entering the world, D ran.
-    E("E", "noconform,syncdraw"),
-    F("F", "noconform,flushall"),
-    G("G", "noconform,sysmem,syncdraw"),
-    H("H", "noconform,sysmem,flushall"),
-    D("D", "noconform,sysmem,nolrz,noubwc,nocb,flushall,syncdraw"),
-    ;
-
-    companion object {
-        private const val KEY_GPU_TEST_MODE = "gpu_test_mode_4"
-
-        fun current(context: Context): GpuTestMode =
-            prefs(context).getString(KEY_GPU_TEST_MODE, null)?.let { saved -> entries.firstOrNull { it.name == saved } } ?: E
-
-        fun save(context: Context, mode: GpuTestMode) {
-            prefs(context).edit().putString(KEY_GPU_TEST_MODE, mode.name).apply()
-        }
-    }
-}
-
 /** The 16:9 render budget, before it's reshaped to the window's aspect ratio. Defaults to the GPU profile's size. */
 enum class RenderResolution(val size: String, val label: String) {
     HD("1280x720", "720p"), HD_PLUS("1600x900", "900p"), FULL_HD("1920x1080", "1080p");
@@ -1237,7 +1207,6 @@ private fun Throwable.isPermissionDenied() =
 
 private const val DEFAULT_DRIVER = "Turnip-WoW-scheduler-test"
 private const val ADRENO_8XX_DRIVER = "Turnip-V32-RP6sched"
-private const val RUTABAGA_DRIVER = "Turnip-AK-1.20-GS-Rutabaga"
 private const val ADRENO_850_DRIVER = "Turnip-Banners-A8xx-20261223-r3"
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 private const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
@@ -1245,15 +1214,16 @@ private const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
 private data class GpuProfile(val driver: String, val tuDebug: String, val screenSize: String, val label: String, val edition: String) {
     companion object {
         fun detect(context: Context) = when {
-            // Test build for #103: ADRENO_8XX_DRIVER has no Adreno 850 entry, and RUTABAGA_DRIVER draws WoW with glitches.
+            // ADRENO_8XX_DRIVER doesn't know this GPU. Without flushall the GPU hangs on entering the world, and with
+            // sysmem a tester saw graphics bugs (#103).
             GPUInformation.isAdreno850(context) ->
-                GpuProfile(ADRENO_850_DRIVER, "noconform,sysmem", "1280x720", "Adreno 850", "Adreno 850 test 4")
+                GpuProfile(ADRENO_850_DRIVER, "noconform,flushall", "1280x720", "Adreno 850", "Adreno 850")
             isAdreno8xxDevice(context) ->
                 GpuProfile(ADRENO_8XX_DRIVER, "noconform,sysmem", "1280x720", "Adreno 8xx", "Snapdragon 8 Elite / Adreno 8xx")
-            // Test build for #128: Turnip with the re-implemented Rutabaga changes, to benchmark against DEFAULT_DRIVER.
+            // Same driver and flags as the Adreno 740: the bundled Turnip (Mesa 26.2) knows the FD750 chip id.
             // Defaults to 900p: phones like the Galaxy S24 Ultra have no fan and throttle at 1080p.
             isAdreno750Device(context) ->
-                GpuProfile(RUTABAGA_DRIVER, "noconform", "1600x900", "Adreno 750", "Snapdragon 8 Gen 3 / Adreno 750")
+                GpuProfile(DEFAULT_DRIVER, "noconform", "1600x900", "Adreno 750", "Snapdragon 8 Gen 3 / Adreno 750")
             else ->
                 GpuProfile(DEFAULT_DRIVER, "noconform", "1920x1080", "Adreno 740", "Snapdragon 8 Series / Adreno 740")
         }
@@ -1464,7 +1434,6 @@ private fun portalOf(root: File) =
 private fun installBundledComponents(context: Context, onStatus: (String) -> Unit) {
     installDriver(context, DEFAULT_DRIVER, "turnip-wow-scheduler-test.zip", onStatus)
     installDriver(context, ADRENO_8XX_DRIVER, "turnip-V32-RP6sched.zip", onStatus)
-    installDriver(context, RUTABAGA_DRIVER, "turnip-ak-1.20-gs-rutabaga.zip", onStatus)
     installDriver(context, ADRENO_850_DRIVER, "turnip-banners-a8xx-20261223-r3.zip", onStatus)
 
     val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)

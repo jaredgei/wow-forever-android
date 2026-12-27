@@ -20,14 +20,14 @@ This uses Blizzard's own **Windows ARM64** WoW client, so the game itself runs n
 | AYN Odin Portal (Snapdragon 8 Elite / Adreno 830) | Supported via bundled Turnip v32 driver |
 | RedMagic 11 Pro (Snapdragon 8 Elite / Adreno 840) | Tested in-world by arusiasotto |
 | Poco F7 (Snapdragon 8s Gen 4 / Adreno 825) | Tested by gusebus |
+| RedMagic 12 Pro (Adreno 850) | From v2.5.0, currently a release candidate (#103). Tested in-world by SpaceCannons and AnNa8750 at about 38-54 FPS |
 | Samsung Galaxy S23/S24/S25 / Z Fold series | Supported (with automatic Samsung UBWC optimization) |
 
 Requirements:
 
-- Snapdragon 8 series (Adreno 740, 750 or 8xx). The app bundles both the Adreno 740 driver and the Turnip v32 driver for Snapdragon 8 Elite / Adreno 8xx, automatically detecting the GPU and applying the optimal driver and environment flags.
+- Snapdragon 8 series (Adreno 740, 750 or 8xx). The app bundles a driver for the Adreno 740 and 750, the Turnip v32 driver for Snapdragon 8 Elite / Adreno 8xx and a newer one for the Adreno 850, automatically detecting the GPU and applying the optimal driver and environment flags.
 - Not supported:
   - Snapdragon 7 series and other Adreno GPUs below the 740 are too slow: an Adreno 720 runs at about 10 FPS (#104).
-  - The Adreno 850 (e.g. RedMagic 12 Pro) has no Turnip driver that renders WoW correctly yet (#103).
   - MediaTek, Kirin, Samsung Exynos (e.g. Galaxy S25 FE) and other non-Adreno GPUs have no Turnip driver at all (#96, #101, #124).
 - Android 10 or newer, 64-bit.
 - About **60 GB** free for the game data (internal storage or SD card), plus about 4 GB of internal storage for the app and its Windows environment.
@@ -161,6 +161,7 @@ This project packages other people's work into a single-purpose app. None of it 
   - **DXVK 2.4.1 (aarch64)** built from [doitsujin/dxvk](https://github.com/doitsujin/dxvk/tree/0cf05780abd7250c2cd713b7749cf32180157cf5).
     - **Mesa Turnip (Adreno 740)** built from Mesa [`fe067b17d9`](https://github.com/mirror/mesa/tree/fe067b17d9) with a patch limiting barycentric waits to the current block, which fixes a shader scheduler assertion on Adreno 740.
   - **Mesa Turnip (Adreno 8xx / Snapdragon 8 Elite)** built by **[arusiasotto](https://github.com/arusiasotto/wow-forever-a840)** from **[whitebelyash/mesa-unified](https://github.com/whitebelyash/mesa-unified)** (`turnip/gen8` v32) with the barycentric scheduler fix and ICD exports.
+  - **Mesa Turnip (Adreno 850)** built by `tools/build_turnip_a850.sh` from Mesa [`874418e5f7`](https://gitlab.freedesktop.org/mesa/mesa/-/commit/874418e5f76675444b6d3c9ef3fce68019c8a9fb) with the Adreno 8xx patches of **[The412Banner/Banners-Turnip](https://github.com/The412Banner/Banners-Turnip)** v27.0.0-20261223-r3.
 - **[Wine](https://www.winehq.org/)**, **[Proton](https://github.com/ValveSoftware/Proton)**, **[DXVK](https://github.com/doitsujin/dxvk)**, **[Mesa](https://mesa3d.org/)**, **[FEX-Emu](https://github.com/FEX-Emu/FEX)**, **[box64](https://github.com/ptitSeb/box64)** and **[PulseAudio](https://www.freedesktop.org/wiki/Software/PulseAudio/)**.
 - **Blizzard Entertainment** for World of Warcraft and its Windows ARM64 client. The app icon and splash art come from Blizzard's official [WoW Forever page](https://worldofwarcraft.blizzard.com/en-us/forever). Blizzard owns them and the World of Warcraft marks.
 
