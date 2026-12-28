@@ -7,9 +7,9 @@ RELEASE_URL="${COMPONENTS_URL:-https://github.com/jaredgei/wow-forever-android/r
 FILES=(
     proton-11.0-90624-arm64ec.wcp
     dxvk-2.4.1-wow-aarch64-test.wcp
-    turnip-mesa-26.3.3.zip
-    turnip-v32-sync.zip
-    turnip-banners-a8xx-20261223-r3.zip
+    turnip-wow-scheduler-test.zip
+    turnip-V32-RP6sched.zip
+    turnip-banners-a8xx-20261223-r3-a845.zip
 )
 
 mkdir -p "$DEST"
@@ -23,7 +23,11 @@ for f in "${FILES[@]}"; do
         cp "$1/$f" "$DEST/$f"
         echo "copied $f"
     else
-        curl -fL --retry 3 --retry-all-errors -o "$DEST/$f.part" "$RELEASE_URL/$f"
+        if [ "$f" = "turnip-V32-RP6sched.zip" ]; then
+            curl -fL --retry 3 -o "$DEST/$f.part" "https://raw.githubusercontent.com/arusiasotto/wow-forever-a840/main/driver/turnip-V32-RP6sched.zip"
+        else
+            curl -fL --retry 3 -o "$DEST/$f.part" "$RELEASE_URL/$f"
+        fi
         mv "$DEST/$f.part" "$DEST/$f"
         echo "downloaded $f"
     fi

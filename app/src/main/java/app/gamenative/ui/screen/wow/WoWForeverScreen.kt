@@ -1206,22 +1206,24 @@ private class StorageAccessDeniedException(cause: Throwable) : Exception(cause)
 private fun Throwable.isPermissionDenied() =
     message?.let { "EPERM" in it || "Operation not permitted" in it } == true
 
-private const val DEFAULT_DRIVER = "Turnip-Mesa-26.3.3"
-private const val ADRENO_8XX_DRIVER = "Turnip-V32-sync"
-private const val ADRENO_850_DRIVER = "Turnip-Banners-A8xx-20261223-r3"
+private const val DEFAULT_DRIVER = "Turnip-WoW-scheduler-test"
+private const val ADRENO_8XX_DRIVER = "Turnip-V32-RP6sched"
+private const val ADRENO_845_850_DRIVER = "Turnip-Banners-A8xx-20261223-r3-a845"
 private const val PROTON_VERSION = "proton-11.0-90624-arm64ec"
 private const val DXVK_VERSION = "2.4.1-wow-aarch64-test"
 
 private data class GpuProfile(val driver: String, val tuDebug: String, val screenSize: String, val label: String, val edition: String) {
     companion object {
         fun detect(context: Context) = when {
-            // ADRENO_8XX_DRIVER doesn't know this GPU. Without flushall the GPU hangs on entering the world, and with
+            // ADRENO_8XX_DRIVER doesn't know these GPUs. Without flushall the 850 hangs on entering the world, and with
             // sysmem a tester saw graphics bugs (#103).
+            GPUInformation.isAdreno845(context) ->
+                GpuProfile(ADRENO_845_850_DRIVER, "noconform,flushall", "1280x720", "Adreno 845", "Snapdragon 8 Elite Gen 6 / Adreno 845")
             GPUInformation.isAdreno850(context) ->
-                GpuProfile(ADRENO_850_DRIVER, "noconform,flushall", "1280x720", "Adreno 850", "Adreno 850")
+                GpuProfile(ADRENO_845_850_DRIVER, "noconform,flushall", "1280x720", "Adreno 850", "Adreno 850")
             isAdreno8xxDevice(context) ->
                 GpuProfile(ADRENO_8XX_DRIVER, "noconform,sysmem", "1280x720", "Adreno 8xx", "Snapdragon 8 Elite / Adreno 8xx")
-            // Same driver and flags as the Adreno 740: the bundled Turnip knows the FD750 chip id.
+            // Same driver and flags as the Adreno 740: the bundled Turnip (Mesa 26.2) knows the FD750 chip id.
             // Defaults to 900p: phones like the Galaxy S24 Ultra have no fan and throttle at 1080p.
             isAdreno750Device(context) ->
                 GpuProfile(DEFAULT_DRIVER, "noconform", "1600x900", "Adreno 750", "Snapdragon 8 Gen 3 / Adreno 750")
@@ -1445,9 +1447,9 @@ private fun portalOf(root: File) =
         ?: WowClientDownloader.defaultBranch().uppercase()
 
 private fun installBundledComponents(context: Context, onStatus: (String) -> Unit) {
-    installDriver(context, DEFAULT_DRIVER, "turnip-mesa-26.3.3.zip", onStatus)
-    installDriver(context, ADRENO_8XX_DRIVER, "turnip-v32-sync.zip", onStatus)
-    installDriver(context, ADRENO_850_DRIVER, "turnip-banners-a8xx-20261223-r3.zip", onStatus)
+    installDriver(context, DEFAULT_DRIVER, "turnip-wow-scheduler-test.zip", onStatus)
+    installDriver(context, ADRENO_8XX_DRIVER, "turnip-V32-RP6sched.zip", onStatus)
+    installDriver(context, ADRENO_845_850_DRIVER, "turnip-banners-a8xx-20261223-r3-a845.zip", onStatus)
 
     val protonDir = File(ImageFs.getSharedProtonDir(context), PROTON_VERSION)
     if (!File(protonDir, "profile.json").exists() || !File(protonDir, "bin/wine").exists()) {
